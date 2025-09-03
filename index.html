@@ -25,6 +25,16 @@
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('score');
+const hud = document.getElementById('hud');
+
+// Audio
+const shootSound = new Audio('https://www.zapsplat.com/wp-content/uploads/2015/sound-effects-80s/zapsplat_retro_arcade_game_laser_weapon_shoot_16.mp3');
+const enemyExplosionSound = new Audio('https://www.zapsplat.com/wp-content/uploads/2015/sound-effects-80s/zapsplat_retro_arcade_game_explosion_12.mp3');
+const bossExplosionSound = new Audio('https://www.zapsplat.com/wp-content/uploads/2015/sound-effects-80s/zapsplat_retro_arcade_game_explosion_15.mp3');
+const playerDeathSound = new Audio('https://www.zapsplat.com/wp-content/uploads/2015/sound-effects-80s/zapsplat_retro_arcade_game_player_death_98.mp3');
+const bgMusic = new Audio('https://www.patrickdearteaga.com/wp-content/uploads/2021/05/Action-Chiptune-Rock.mp3');
+bgMusic.loop = true;
+
 
 // Resize canvas to full window
 function resize() {
@@ -33,6 +43,22 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+
+// Start Screen
+ctx.fillStyle = '#fff';
+ctx.font = 'bold 48px monospace';
+ctx.textAlign = 'center';
+ctx.fillText('RETRO STAR SHOOTER', canvas.width/2, canvas.height/2 - 50);
+ctx.font = '24px monospace';
+ctx.fillText('Click to Start', canvas.width/2, canvas.height/2 + 50);
+
+canvas.addEventListener('click', startGame, {once: true});
+
+function startGame() {
+    bgMusic.play();
+    loop();
+}
+
 
 // ---------------------------------------------------------------
 //  Game constants
@@ -96,6 +122,7 @@ class Player{
     }
     shoot(){
         if(this.cooldown===0){
+            shootSound.play();
             bullets.push(new Bullet(this.x+this.width/2, this.y, -BULLET_SPEED));
             this.cooldown = 12; // frames between shots
         }
@@ -298,6 +325,7 @@ screen bullets
     if(boss){
         boss.update();
         if(boss.health<=0){
+            bossExplosionSound.play();
             // boss destroyed – explosion
             for(let i=0;i<80;i++) particles.push(new Particle(boss.x+boss.width/2,boss.y+boss.height/2));
             boss=null;
@@ -313,6 +341,7 @@ screen bullets
         for(let e of enemies){
             if(b.x>e.x && b.x<e.x+e.width && b.y>e.y && b.y<e.y+e.height){
                 e.alive=false;
+                enemyExplosionSound.play();
                 bullets.splice(i,1);
                 score+=100;
                 for(let p=0;p<15;p++) particles.push(new Particle(b.x,b.y));
@@ -322,6 +351,7 @@ screen bullets
         // hit boss
         if(boss && b.x>boss.x && b.x<boss.x+boss.width && b.y>boss.y && b.y<boss.y+boss.height){
             boss.health -= 5;
+            enemyExplosionSound.play();
             bullets.splice(i,1);
             score+=20;
             for(let p=0;p<8;p++) particles.push(new Particle(b.x,b.y));
@@ -333,6 +363,7 @@ screen bullets
         const b=bullets[i];
         if(b.vy<0) continue; // player bullet
         if(b.x>player.x && b.x<player.x+player.width && b.y>player.y && b.y<player.y+player.height){
+            playerDeathSound.play();
             // player hit → game over
             gameOver=true;
             break;
@@ -398,7 +429,7 @@ function loop(){
     render();
     requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
+// requestAnimationFrame(loop); // This will be started by the click listener
 
 // ---------------------------------------------------------------
 //  Input handling
